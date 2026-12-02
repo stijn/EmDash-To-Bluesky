@@ -25,7 +25,6 @@
 	"scripts": {
 		"validate": "emdash-plugin validate",
 		"build": "emdash-plugin build",
-		"prepare": "emdash-plugin build",
 		"dev": "emdash-plugin dev",
 		"typecheck": "tsc --noEmit",
 		"test": "emdash-plugin validate && vitest run",
