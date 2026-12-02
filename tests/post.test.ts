@@ -50,3 +50,33 @@ describe("buildPost", () => {
 		expect(post.embed.external).toEqual({ uri: URL, title: "T", description: "E" });
 	});
 });
+
+import { findSharedPost, normalizeUrl } from "../src/post";
+
+describe("normalizeUrl", () => {
+	it("treats www, protocol, a trailing slash and a query as the same link", () => {
+		expect(normalizeUrl("https://www.Example.org/a-b/?utm_source=x#top")).toBe("example.org/a-b");
+		expect(normalizeUrl("http://example.org/a-b")).toBe("example.org/a-b");
+		expect(normalizeUrl("example.org/a-b")).toBe("example.org/a-b");
+	});
+});
+
+describe("findSharedPost", () => {
+	const url = "https://www.example.org/story/";
+	it("finds a link in a text facet", () => {
+		const feed = [
+			{
+				post: {
+					uri: "at://me/app.bsky.feed.post/1",
+					author: { did: "me" },
+					record: { text: "x", facets: [{ features: [{ uri: "https://example.org/story" }] }] },
+				},
+			},
+		];
+		expect(findSharedPost(feed, "me", url)).toBe("at://me/app.bsky.feed.post/1");
+	});
+	it("does not match another article", () => {
+		const feed = [{ post: { uri: "u", author: { did: "me" }, record: { embed: { external: { uri: "https://example.org/story-2" } } } } }];
+		expect(findSharedPost(feed, "me", url)).toBeUndefined();
+	});
+});

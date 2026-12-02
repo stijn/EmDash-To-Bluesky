@@ -1,6 +1,6 @@
 {
 	"name": "bluesky-share",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Shares a post on Bluesky once when it is first published, with its title, link and featured image.",
 	"private": true,
 	"type": "module",
@@ -35,7 +35,7 @@
 		"release:setup": "emdash-plugin release setup"
 	},
 	"peerDependencies": {
-		"emdash": ">=1.3.0"
+		"emdash": ">=1.5.0"
 	},
 	"devDependencies": {
 		"@emdash-cms/plugin-cli": "0.13.7",

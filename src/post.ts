@@ -78,6 +78,56 @@ export function urlFacets(text: string, url: string) {
 	}
 }
 
+/**
+ * A link reduced to host and path, so `https://www.site/a/` and `http://site/a`
+ * count as the same article. Query and fragment are dropped.
+ */
+export function normalizeUrl(url: string): string {
+	try {
+		const parsed = new URL(url.includes("://") ? url : `https://${url}`);
+		const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+		const path = parsed.pathname.replace(/\/+$/, "");
+		return `${host}${path}`;
+	} catch {
+		return url.trim().toLowerCase();
+	}
+}
+
+/** The part of an app.bsky.feed.getAuthorFeed item this plugin reads. */
+export interface FeedItem {
+	post?: {
+		uri?: string;
+		author?: { did?: string };
+		record?: {
+			text?: string;
+			embed?: { external?: { uri?: string }; media?: { external?: { uri?: string } } };
+			facets?: Array<{ features?: Array<{ uri?: string }> }>;
+		};
+	};
+	reason?: unknown;
+}
+
+/**
+ * The AT URI of an earlier post by `did` that links to `url`, if any:
+ * from this plugin, or shared by hand with a link card or a link in the text.
+ */
+export function findSharedPost(feed: FeedItem[], did: string, url: string): string | undefined {
+	const target = normalizeUrl(url);
+	for (const item of feed) {
+		const post = item.post;
+		// Reposts carry someone else's post: only the account's own posts count.
+		if (!post?.uri || item.reason || (post.author?.did && post.author.did !== did)) continue;
+		const record = post.record ?? {};
+		const links = [
+			record.embed?.external?.uri,
+			record.embed?.media?.external?.uri,
+			...(record.facets ?? []).flatMap((facet) => (facet.features ?? []).map((feature) => feature.uri)),
+		];
+		if (links.some((link) => typeof link === "string" && normalizeUrl(link) === target)) return post.uri;
+	}
+	return undefined;
+}
+
 export function buildPost(template: string, fields: PostFields) {
 	const excerpt = fields.excerpt ?? "";
 	const text = buildText(template, fields.title, fields.url, excerpt);

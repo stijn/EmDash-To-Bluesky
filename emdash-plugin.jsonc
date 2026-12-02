@@ -8,7 +8,7 @@
 	"author": { "name": "Rie Tamura", "url": "https://bsky.app/profile/rietamura.com" },
 	"security": { "url": "https://github.com/RieTamura/EmDash-To-Bluesky/issues" },
 	"name": "EmDash To Bluesky",
-	"description": "Shares a post on Bluesky once when it is first published, with its title, link and featured image. It connects only to Bluesky.",
+	"description": "Shares a new post on Bluesky once, with title, link and image. Optional gap between posts, timed retries and a double-post check.",
 	"keywords": ["bluesky", "atproto", "social", "share", "crosspost"],
 	"repo": "https://github.com/RieTamura/EmDash-To-Bluesky",
 	"release": {
@@ -29,7 +29,8 @@
 	"allowedHosts": ["bsky.social"],
 	"storage": {
 		// One record per article, keyed "<collection>:<translation group or id>".
-		"shares": { "indexes": ["status", "updatedAt"] }
+		// dueAt orders the queue: when a waiting or failed row is tried next.
+		"shares": { "indexes": ["status", "updatedAt", "dueAt"] }
 	},
 
 	"admin": {
@@ -50,6 +51,36 @@
 				"description": "Separate with commas. Don't add bluesky: imported posts would be posted again. / カンマで区切ります。bluesky は入れないでください。取り込んだ投稿をまた投稿してしまいます。",
 				"type": "string",
 				"default": "posts"
+			},
+			"spacingMinutes": {
+				"label": "Minutes between posts / 投稿の間隔（分）",
+				"description": "Wait at least this many minutes between two posts. New articles wait in line and go out one by one. 0 posts right away. Example: 60 for one post an hour. / 2 つの投稿の間に最低この分数をあけます。0 ならすぐに投稿します。",
+				"type": "number",
+				"default": 0,
+				"min": 0,
+				"max": 1440
+			},
+			"retryMinutes": {
+				"label": "Retry after (minutes) / 再試行までの時間（分）",
+				"description": "When a post fails, try it again after this many minutes. 0 turns automatic retries off. / 投稿に失敗したら、この分数のあとに再試行します。0 で再試行しません。",
+				"type": "number",
+				"default": 15,
+				"min": 0,
+				"max": 1440
+			},
+			"maxRetries": {
+				"label": "Number of retries / 再試行の回数",
+				"description": "How many times a failed post is tried again before it waits for the Send button. / 失敗した投稿を何回まで再試行するか。",
+				"type": "number",
+				"default": 3,
+				"min": 0,
+				"max": 10
+			},
+			"checkDuplicates": {
+				"label": "Check Bluesky before posting / 投稿前に Bluesky を確認",
+				"description": "Reads the account's latest 50 posts first. If one already links to the article, also one you shared by hand, it is not posted again. / 最新 50 件の投稿を確認し、すでに記事へのリンクがあれば投稿しません。",
+				"type": "boolean",
+				"default": true
 			},
 			"template": {
 				"label": "Post text / 投稿の文面",
