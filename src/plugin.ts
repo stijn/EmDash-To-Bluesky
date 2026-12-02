@@ -214,7 +214,7 @@ async function uploadThumb(
 		return { thumb: blob };
 	} catch (error) {
 		ctx.log.warn(`bluesky-share: posting without a thumbnail: ${String(error)}`);
-		return { note: "No thumbnail: the image could not be sent (it may be over 1 MB). / サムネイルなし：画像を送れませんでした（1 MB を超えている可能性があります）。" };
+		return { note: "No thumbnail: the image could not be sent (it may be over 1 MB)." };
 	}
 }
 
@@ -287,7 +287,7 @@ async function sendAndRecord(
 			record = {
 				...base,
 				status: "skipped",
-				note: "The handle or app password is not set. / ハンドルかアプリパスワードが未設定です。",
+				note: "The handle or app password is not set.",
 				updatedAt: iso(now),
 				dueAt: null,
 			};
@@ -298,7 +298,7 @@ async function sendAndRecord(
 						...base,
 						status: "duplicate",
 						uri: result.uri,
-						note: "Already on Bluesky, so not posted again. / すでに Bluesky にあるため、投稿しませんでした。",
+						note: "Already on Bluesky, so not posted again.",
 						updatedAt: iso(now),
 						dueAt: null,
 					}
@@ -343,7 +343,7 @@ async function processRow(ctx: PluginContext, row: Row, settings: Settings, now:
 		const record: ShareRecord = {
 			...row.data,
 			status: "skipped",
-			note: "The article is not published any more. / 記事が公開されていません。",
+			note: "The article is not published any more.",
 			updatedAt: iso(now),
 			dueAt: null,
 		};
@@ -424,12 +424,12 @@ async function markStart(ctx: PluginContext) {
 // ── Admin page ──────────────────────────────────────────────────
 
 const STATUS_LABEL: Record<ShareStatus, string> = {
-	queued: "Waiting / 待機中",
-	pending: "Interrupted? / 中断の可能性",
-	shared: "Shared / 投稿済み",
-	duplicate: "Already on Bluesky / 投稿済み（既存）",
-	failed: "Failed / 失敗",
-	skipped: "Not sent / 未送信",
+	queued: "Waiting",
+	pending: "Interrupted?",
+	shared: "Shared",
+	duplicate: "Already on Bluesky",
+	failed: "Failed",
+	skipped: "Not sent",
 };
 
 function postLink(uri: string | undefined) {
@@ -450,18 +450,18 @@ async function sharesPage(
 			{ type: "header", text: "Bluesky Share" },
 			{
 				type: "context",
-				text: "New articles are posted once, when first published, with the gap and retries set in the settings. “Next” shows when a waiting or failed row is tried. Send now skips the wait. / 新しい記事を、最初の公開時に 1 回だけ投稿します。間隔と再試行は設定で決めます。",
+				text: "New articles are posted once, when first published, with the gap and retries set in the settings. “Next” shows when a waiting or failed row is tried. Send now skips the wait.",
 			},
 			{
 				type: "table",
 				page_action_id: "shares_page",
 				columns: [
-					{ key: "title", label: "Article / 記事" },
-					{ key: "status", label: "Status / 状態", format: "badge" },
-					{ key: "note", label: "Note / メモ" },
-					{ key: "dueAt", label: "Next / 次回", format: "relative_time" },
-					{ key: "updatedAt", label: "Updated / 更新", format: "relative_time" },
-					{ key: "action", label: "Action / 操作", format: "element" },
+					{ key: "title", label: "Article" },
+					{ key: "status", label: "Status", format: "badge" },
+					{ key: "note", label: "Note" },
+					{ key: "dueAt", label: "Next", format: "relative_time" },
+					{ key: "updatedAt", label: "Updated", format: "relative_time" },
+					{ key: "action", label: "Action", format: "element" },
 				],
 				rows: items.map(({ id, data }) => {
 					const link = postLink(data.uri);
@@ -473,11 +473,11 @@ async function sharesPage(
 						dueAt: waiting && data.dueAt ? data.dueAt : "",
 						updatedAt: data.updatedAt,
 						action: link
-							? { type: "link", label: "Open / 開く", target: { kind: "external", url: link } }
-							: { type: "button", action_id: "send", label: "Send now / 今すぐ送る", value: id },
+							? { type: "link", label: "Open", target: { kind: "external", url: link } }
+							: { type: "button", action_id: "send", label: "Send now", value: id },
 					};
 				}),
-				empty_text: "Nothing yet. / まだありません。",
+				empty_text: "Nothing yet.",
 			},
 		],
 		...(toast ? { toast } : {}),
@@ -489,7 +489,7 @@ async function resend(ctx: PluginContext, key: string) {
 	if (!current || current.value.status === "shared" || current.value.status === "duplicate") return sharesPage(ctx);
 	const entry = (await ctx.content!.get(current.value.collection, current.value.id)) as Entry | null;
 	if (!entry || entry.status !== "published") {
-		return sharesPage(ctx, { type: "error", message: "This article is not published. / この記事は公開されていません。" });
+		return sharesPage(ctx, { type: "error", message: "This article is not published." });
 	}
 	// Two presses (or two admins, or the queue) must not post twice.
 	const claim = await sharesOf(ctx).compareAndSet(key, current.revision, {
@@ -507,10 +507,10 @@ async function resend(ctx: PluginContext, key: string) {
 	return sharesPage(
 		ctx,
 		after.status === "shared"
-			? { type: "success", message: "Posted. / 投稿しました。" }
+			? { type: "success", message: "Posted." }
 			: after.status === "duplicate"
-				? { type: "success", message: "Already on Bluesky: linked, not posted again. / すでに Bluesky にあります。" }
-				: { type: "error", message: after.note ?? "Could not post. / 投稿できませんでした。" },
+				? { type: "success", message: "Already on Bluesky: linked, not posted again." }
+				: { type: "error", message: after.note ?? "Could not post." },
 		[{ id: key, data: after }],
 	);
 }
